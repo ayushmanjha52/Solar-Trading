@@ -38,7 +38,11 @@ if the website's copies of `config/` and `reports/` drift from the originals.
 
 `deploy/Dockerfile` builds one image holding the engine and the website;
 `deploy/start.py` runs both (the engine on 127.0.0.1:8000, the website on
-`$PORT`). On Railway: New Project → Deploy from GitHub repo → **Solar-Trading**;
+`$PORT`). On hosts that sleep when idle, set `LEM_INSTANT_URL` to the Vercel
+address: while the market wakes up, visitors are sent there instead of waiting
+(`web/serve.mjs`). On Render this is the default.
+
+On Railway: New Project → Deploy from GitHub repo → **Solar-Trading**;
 `railway.json` points it at the Dockerfile and the health check. Add the variable
 `LEM_ADMIN_TOKEN` (a long random value) so only you can move the shared clock.
 Railway's free allowance is a trial credit, not a permanent free tier.

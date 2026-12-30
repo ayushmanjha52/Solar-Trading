@@ -3,13 +3,14 @@ import { proxy } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
-export function GET(_req: Request, { params }: { params: { g: string } }) {
-  if (!/^\d+$/.test(params.g)) return Response.json({ detail: "Slot ids are numbers." }, { status: 404 });
+export async function GET(_req: Request, { params }: { params: Promise<{ g: string }> }) {
+  const { g } = await params;
+  if (!/^\d+$/.test(g)) return Response.json({ detail: "Slot ids are numbers." }, { status: 404 });
   if (isHosted()) {
-    const view = slotView(Number(params.g));
+    const view = slotView(Number(g));
     return view
       ? Response.json(view)
       : Response.json({ detail: "No record for that slot. It has not cleared yet in this replay." }, { status: 404 });
   }
-  return proxy(`/api/slot/${params.g}`);
+  return proxy(`/api/slot/${g}`);
 }
