@@ -16,10 +16,10 @@ import signal
 import subprocess
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+ALWAYS_ON = "https://local-energy-market.vercel.app"
 
 
 def main() -> int:
@@ -27,28 +27,19 @@ def main() -> int:
     if not os.environ.get("LEM_ADMIN_TOKEN"):
         print("start  warning: LEM_ADMIN_TOKEN is not set, so any visitor can pause or reset the shared clock",
               flush=True)
+    # The website opens the port straight away and, until the market is ready, sends visitors
+    # to the always-on copy; see web/serve.mjs. Render sets RENDER on every service it runs.
+    # It starts Next itself: an npm wrapper process alone costs ~70 MB, which matters on a
+    # 512 MB instance (measured: engine ~165 MB, Next ~145 MB).
+    instant = os.environ.get("LEM_INSTANT_URL", ALWAYS_ON if os.environ.get("RENDER") else "")
+    web = subprocess.Popen([shutil.which("node") or "node", "serve.mjs"], cwd=ROOT / "web",
+                           env={**os.environ, "NODE_ENV": "production", "PORT": port,
+                                "SIM_URL": "http://127.0.0.1:8000", "LEM_INSTANT_URL": instant})
     engine = subprocess.Popen(
         [sys.executable, "-c", "import uvicorn; uvicorn.run('sim.api:app', host='127.0.0.1', port=8000, "
                                "log_level='warning')"],
         cwd=ROOT, env={**os.environ, "LEM_CHAIN": os.environ.get("LEM_CHAIN", "0")},
     )
-    for _ in range(240):
-        try:
-            urllib.request.urlopen("http://127.0.0.1:8000/api/clock", timeout=2)
-            break
-        except Exception:
-            if engine.poll() is not None:
-                print("start  the engine exited during startup", flush=True)
-                return 1
-            time.sleep(0.5)
-    print("start  engine ready on 127.0.0.1:8000", flush=True)
-
-    # Start Next directly, not through npm: the npm wrapper process alone costs ~70 MB,
-    # which matters on a 512 MB instance (measured: engine ~165 MB, Next ~145 MB).
-    node = shutil.which("node") or "node"
-    web = subprocess.Popen([node, "node_modules/next/dist/bin/next", "start", "-p", port, "-H", "0.0.0.0"],
-                           cwd=ROOT / "web", env={**os.environ, "SIM_URL": "http://127.0.0.1:8000"})
-    print(f"start  website on :{port}", flush=True)
 
     def stop(*_):
         for p in (web, engine):
