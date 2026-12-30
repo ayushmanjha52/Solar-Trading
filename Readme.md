@@ -124,7 +124,7 @@ market/        pure-Python engine: orders and band, double auction, losses, flow
 sim/           feeder model, strategies and agents, meters and signatures, slot state machine,
                chain client, FastAPI, backtest.py and study.py (Milestone 6), export_replay.py
 contracts/     MeterRegistry.sol, EnergyMarket.sol, Foundry tests, Deploy.s.sol
-web/           Next.js 14 app: the interface above
+web/           Next.js 15 app: the interface above
 reports/       generated results tables and figures
 deploy/        static replay page, Dockerfiles, compose file, deployment notes
 config/        market.json: the tariff band, read by Python, TypeScript and the deploy script
